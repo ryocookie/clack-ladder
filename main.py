@@ -8,46 +8,35 @@ def b(n):
     if n == 1:
         return [1], [1], [-1]
     s, div, dl = D[n]
-    digits = "0123456789abcdefghijklmnopqrstuvwxyz"
     pool = list(range(1, n + 1))
     order = []
     signs = []
     for ch in s:
-        x = digits.index(ch)
-        signs.append(1 if x % 2 else -1)
+        x = int(ch, 36)
+        signs.append(x % 2 * 2 - 1)
         order.append(pool.pop(x // 2))
-    base = 25 * div
-    vel_q = []
-    gap_q = []
-    pv = base
-    pg = base
+    M = 10 ** 17
+    pv = pg = 25 * div
+    lv = []
+    cum = []
+    r = 0.0
     for i in range(n):
         pv += dl[2 * i]
         pg += dl[2 * i + 1]
-        vel_q.append(pv)
-        gap_q.append(pg)
-    lv = [q / div - 25 for q in vel_q]
+        lv.append(pv / div - 25)
+        r += exp(pg / div - 25)
+        cum.append(r)
     top = max(lv)
-    vel = [signs[i] * max(1, round(exp(lv[i] - top) * 10 ** 17)) for i in range(n)]
-    gaps = [exp(q / div - 25) for q in gap_q]
-    cum = []
-    running = 0.0
-    for g in gaps:
-        running += g
-        cum.append(running)
-    total = running
-    pos = [round(c / total * 10 ** 17) for c in cum]
+    vel = [sg * max(1, round(exp(l - top) * M)) for sg, l in zip(signs, lv)]
+    pos = [round(c / r * M) for c in cum]
     if pos[0] < 1:
-        shift = 1 - pos[0]
-        pos = [p + shift for p in pos]
+        pos = [p + 1 - pos[0] for p in pos]
     for i in range(1, n):
-        if pos[i] <= pos[i - 1]:
-            pos[i] = pos[i - 1] + 1
-    if pos[-1] > 10 ** 17:
-        pos[-1] = 10 ** 17
+        pos[i] = max(pos[i], pos[i - 1] + 1)
+    if pos[-1] > M:
+        pos[-1] = M
         for i in range(n - 2, -1, -1):
-            if pos[i] >= pos[i + 1]:
-                pos[i] = pos[i + 1] - 1
+            pos[i] = min(pos[i], pos[i + 1] - 1)
     return order, pos, vel
 
 I = os.getenv("MAKEFUN_INPUT_DIR") or "/input"
